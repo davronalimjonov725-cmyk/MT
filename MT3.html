@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mehnat ta'tilini avtomatik hisoblash tizimi</title>
+    
+    <!-- SweetAlert2 -->
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        /* ===== RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #0a4b7a;
+            --primary-dark: #083b61;
+            --primary-light: #e8f0fe;
+            --secondary-color: #6c757d;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+            --text-color: #2c3e50;
+            --border-color: #d1d5db;
+            --shadow: 0 2px 8px rgba(0,0,0,0.08);
+            --radius: 6px;
+            --transition: all 0.2s ease;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: #f4f6f9;
+            color: var(--text-color);
+            line-height: 1.6;
+            padding-bottom: 40px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* ===== LOADING OVERLAY ===== */
+        .loading-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.9);
+            z-index: 9999;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+
+        .loading-overlay.active {
+            display: flex;
+        }
+
+        .loader {
+            width: 48px;
+            height: 48px;
+            border: 4px solid var(--primary-light);
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        .loading-overlay p {
+            margin-top: 16px;
+            font-size: 16px;
+            color: var(--primary-color);
+            font-weight: 500;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* ===== HEADER ===== */
+        .main-header {
+            background: var(--primary-color);
+            color: #fff;
+            padding: 16px 0;
+            box-shadow: 0 2px 12px rgba(10,75,122,0.3);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .header-left i {
+            font-size: 36px;
+            opacity: 0.9;
+        }
+
+        .header-left h1 {
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .header-left p {
+            font-size: 14px;
+            opacity: 0.85;
+            margin-top: 2px;
+        }
+
+        .header-right {
+            display: flex;
+            gap: 10px;
+        }
+
+        /* ===== BUTTONS ===== */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            text-decoration: none;
+            background: #fff;
+            color: var(--text-color);
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: var(--shadow);
+        }
+
+        .btn-primary {
+            background: #fff;
+            color: var(--primary-color);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-light);
+        }
+
+        .btn-secondary {
+            background: #fff;
+            color: var(--secondary-color);
+        }
+
+        .btn-secondary:hover {
+            background: #e9ecef;
+        }
+
+        .btn-sm {
+            padding: 4px 10px;
+            font-size: 12px;
+        }
+
+        /* ===== TOOLBAR ===== */
+        .toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin: 20px 0 16px;
+            background: #fff;
+            padding: 12px 16px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            min-width: 200px;
+            background: var(--primary-light);
+            border-radius: var(--radius);
+            padding: 0 12px;
+        }
+
+        .search-box i {
+            color: var(--secondary-color);
+        }
+
+        .search-box input {
+            border: none;
+            outline: none;
+            background: transparent;
+            padding: 8px 0;
+            font-size: 14px;
+            width: 100%;
+            color: var(--text-color);
+        }
+
+        .search-box input::placeholder {
+            color: #999;
+        }
+
+        .toolbar-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        /* ===== TABLE ===== */
+        .table-container {
+            background: #fff;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            min-width: 1200px;
+        }
+
+        thead {
+            background: var(--primary-color);
+            color: #fff;
+        }
+
+        thead th {
+            padding: 12px 8px;
+            text-align: left;
+            font-weight: 500;
+            font-size: 13px;
+            white-space: nowrap;
+            position: sticky;
+            top: 0;
+            background: var(--primary-color);
+        }
+
+        thead th i {
+            font-size: 12px;
+            opacity: 0.7;
+        }
+
+        thead th:last-child {
+            text-align: center;
+        }
+
+        tbody tr {
+            border-bottom: 1px solid var(--border-color);
+            transition: var(--transition);
+        }
+
+        tbody tr:hover {
+            background: var(--primary-light);
+        }
+
+        tbody td {
+            padding: 10px 8px;
+            vertical-align: middle;
+        }
+
+        tbody td:last-child {
+            text-align: center;
+        }
+
+        /* ===== INPUTS IN TABLE ===== */
+        tbody input[type="text"],
+        tbody input[type="date"],
+        tbody input[type="number"] {
+            width: 100%;
+            padding: 6px 8px;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            font-size: 13px;
+            transition: var(--transition);
+            background: #fff;
+            min-width: 60px;
+        }
+
+        tbody input[type="text"]:focus,
+        tbody input[type="date"]:focus,
+        tbody input[type="number"]:focus {
+            border-color: var(--primary-color);
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(10,75,122,0.15);
+        }
+
+        tbody input[type="number"] {
+            width: 65px;
+            text-align: center;
+            -moz-appearance: textfield;
+        }
+
+        tbody input[type="number"]::-webkit-outer-spin-button,
+        tbody input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        tbody input[readonly] {
+            background: #f8f9fa;
+            border-color: #e9ecef;
+            cursor: default;
+            color: #495057;
+        }
+
+        /* ===== ACTION BUTTONS ===== */
+        .action-btn {
+            background: none;
+            border: none;
+            padding: 4px 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: var(--transition);
+            border-radius: 4px;
+        }
+
+        .action-btn:hover {
+            background: rgba(0,0,0,0.05);
+        }
+
+        .action-btn.edit:hover { color: var(--primary-color); }
+        .action-btn.delete:hover { color: var(--danger-color); }
+        .action-btn.copy:hover { color: var(--success-color); }
+
+        /* ===== EMPTY STATE ===== */
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--secondary-color);
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: 16px;
+            opacity: 0.3;
+        }
+
+        .empty-state h3 {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 1024px) {
+            .header-left h1 { font-size: 18px; }
+            .header-left p { font-size: 13px; }
+            .toolbar { flex-direction: column; align-items: stretch; }
+            .toolbar-actions { justify-content: center; }
+        }
+
+        @media (max-width: 768px) {
+            .header-content { flex-direction: column; text-align: center; }
+            .header-left { flex-direction: column; }
+            .header-left i { font-size: 28px; }
+            .header-left h1 { font-size: 16px; }
+            .header-right { width: 100%; justify-content: center; }
+            
+            table { font-size: 12px; }
+            thead th { padding: 8px 4px; font-size: 11px; }
+            tbody td { padding: 6px 4px; }
+            tbody input[type="number"] { width: 50px; min-width: 40px; }
+            
+            .toolbar-actions { flex-wrap: wrap; justify-content: center; }
+            .btn { font-size: 12px; padding: 6px 12px; }
+        }
+
+        @media (max-width: 480px) {
+            .container { padding: 0 10px; }
+            .header-left h1 { font-size: 14px; }
+            .header-left p { font-size: 12px; }
+            table { font-size: 11px; min-width: 800px; }
+            tbody input[type="number"] { width: 40px; min-width: 30px; font-size: 11px; }
+            tbody input[type="text"] { font-size: 11px; }
+            .action-btn { font-size: 12px; padding: 2px 4px; }
+        }
+
+        /* ===== PRINT STYLES ===== */
+        @media print {
+            * {
+                print-color-adjust: exact !important;
+                -webkit-print-color-adjust: exact !important;
+            }
+
+            body {
+                background: #fff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                font-size: 11px !important;
+            }
+
+            .container {
+                max-width: 100% !important;
+                padding: 0 !important;
+            }
+
+            .main-header {
+                background: #0a4b7a !important;
+                color: #fff !important;
+                padding: 12px 20px !important;
+                position: static !important;
+                box-shadow: none !important;
+            }
+
+            .header-left h1 {
+                font-size: 18px !important;
+            }
+
+            .header-left p {
+                font-size: 12px !important;
+            }
+
+            .header-right {
+                display: none !important;
+            }
+
+            .toolbar {
+                display: none !important;
+            }
+
+            .table-container {
+                box-shadow: none !important;
+                border: 1px solid #ddd !important;
+                border-radius: 0 !important;
+                overflow: visible !important;
+            }
+
+            table {
+                width: 100% !important;
+                border-collapse: collapse !important;
+                font-size: 10px !important;
+                min-width: auto !important;
+            }
+
+            thead {
+                background: #0a4b7a !important;
+                color: #fff !important;
+                display: table-header-group !important;
+            }
+
+            thead th {
+                padding: 6px 4px !important;
+                font-size: 10px !important;
+                border: 1px solid #0a4b7a !important;
+                background: #0a4b7a !important;
+                color: #fff !important;
+                position: static !important;
+            }
+
+            tbody td {
+                padding: 4px 4px !important;
+                border: 1px solid #ddd !important;
+                background: #fff !important;
+                color: #000 !important;
+            }
+
+            tbody input {
+                border: none !important;
+                background: transparent !important;
+                padding: 0 !important;
+                font-size: 10px !important;
+                min-width: auto !important;
+                width: auto !important;
+                box-shadow: none !important;
+            }
+
+            tbody input[readonly] {
+                background: transparent !important;
+            }
+
+            tbody tr:hover {
+                background: #fff !important;
+            }
+
+            .action-btn {
+                display: none !important;
+            }
+
+            .empty-state {
+                display: none !important;
+            }
+
+            .loading-overlay {
+                display: none !important;
+            }
+
+            .print-header {
+                display: block !important;
+                text-align: center;
+                padding: 10px 0;
+                border-bottom: 2px solid #0a4b7a;
+                margin-bottom: 16px;
+            }
+
+            .print-header h2 {
+                margin: 0;
+                color: #0a4b7a;
+                font-size: 16px;
+            }
+
+            .print-header p {
+                margin: 4px 0 0;
+                font-size: 12px;
+                color: #666;
+            }
+
+            .print-footer {
+                display: block !important;
+                text-align: center;
+                font-size: 9px;
+                color: #999;
+                margin-top: 20px;
+                padding-top: 8px;
+                border-top: 1px solid #ddd;
+            }
+
+            .page-number:after {
+                content: "Sahifa " counter(page);
+            }
+
+            @page {
+                margin: 15mm;
+                size: A4 portrait;
+            }
+
+            tbody tr {
+                page-break-inside: avoid;
+            }
+
+            thead {
+                display: table-header-group;
+            }
+        }
+
+        .print-header {
+            display: none;
+        }
+
+        .print-footer {
+            display: none;
+        }
+
+        /* ===== NUMBER INPUT HIGHLIGHT ===== */
+        .number-input {
+            transition: all 0.2s ease;
+        }
+        
+        .number-input:focus {
+            background: #fff8e1 !important;
+            border-color: #ffa000 !important;
+            box-shadow: 0 0 0 3px rgba(255,160,0,0.2) !important;
+        }
+        
+        .number-input.has-value {
+            background: #e8f5e9 !important;
+            border-color: #4caf50 !important;
+        }
+        
+        .number-input:focus.has-value {
+            background: #fff8e1 !important;
+            border-color: #ffa000 !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="loading-overlay active">
+        <div class="loader"></div>
+        <p>Yuklanmoqda...</p>
+    </div>
+
+    <!-- Header -->
+    <header class="main-header">
+        <div class="container">
+            <div class="header-content">
+                <div class="header-left">
+                    <i class="fas fa-hospital"></i>
+                    <div>
+                        <h1>Do'stlik tuman tibbiyot birlashmasi</h1>
+                        <p>Mehnat ta'tilini avtomatik hisoblash tizimi</p>
+                    </div>
+                </div>
+                <div class="header-right">
+                    <button class="btn btn-primary" onclick="addEmployee()">
+                        <i class="fas fa-plus"></i> Yangi xodim
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container">
+        <!-- Toolbar -->
+        <div class="toolbar">
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input type="text" id="searchInput" placeholder="F.I.Sh yoki lavozim bo'yicha qidirish..." oninput="handleSearch()">
+            </div>
+            <div class="toolbar-actions">
+                <button class="btn btn-secondary" onclick="exportPDF()">
+                    <i class="fas fa-file-pdf"></i> PDF
+                </button>
+                <button class="btn btn-secondary" onclick="exportWord()">
+                    <i class="fas fa-file-word"></i> Word
+                </button>
+                <button class="btn btn-secondary" onclick="exportExcel()">
+                    <i class="fas fa-file-excel"></i> Excel
+                </button>
+                <button class="btn btn-secondary" onclick="importExcel()">
+                    <i class="fas fa-file-import"></i> Import
+                </button>
+                <button class="btn btn-secondary" onclick="window.print()">
+                    <i class="fas fa-print"></i> Chop etish
+                </button>
+            </div>
+        </div>
+
+        <!-- Table -->
+        <div class="table-container">
+            <table id="mainTable">
+                <thead>
+                    <tr>
+                        <th onclick="sortTable('id')" style="cursor: pointer;">№ <i class="fas fa-sort"></i></th>
+                        <th onclick="sortTable('fullName')" style="cursor: pointer;">F.I.Sh <i class="fas fa-sort"></i></th>
+                        <th onclick="sortTable('position')" style="cursor: pointer;">Lavozimi <i class="fas fa-sort"></i></th>
+                        <th onclick="sortTable('startDate')" style="cursor: pointer;">Ta'til boshlanish sanasi <i class="fas fa-sort"></i></th>
+                        <th>Asosiy</th>
+                        <th>Qo'shimcha</th>
+                        <th>Noqulay</th>
+                        <th>MK401</th>
+                        <th>MK220</th>
+                        <th onclick="sortTable('totalDays')" style="cursor: pointer;">Jami <i class="fas fa-sort"></i></th>
+                        <th>Ta'til tugash sanasi</th>
+                        <th>Ishga chiqish sanasi</th>
+                        <th>Izoh</th>
+                        <th>Amallar</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody">
+                    <!-- Dynamic content -->
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="empty-state" style="display: none;">
+            <i class="fas fa-users"></i>
+            <h3>Hozircha xodimlar mavjud emas</h3>
+            <p>"Yangi xodim" tugmasini bosib, ma'lumotlarni qo'shing</p>
+        </div>
+    </main>
+
+    <script>
+        // ============================================
+        // HOLIDAY CALCULATOR MODULE
+        // ============================================
+        
+        const HOLIDAYS_CONFIG = {
+            holidays: [
+                { month: 1, day: 1 },
+                { month: 1, day: 2 },
+                { month: 3, day: 8 },
+                { month: 3, day: 21 },
+                { month: 3, day: 22 },
+                { month: 5, day: 1 },
+                { month: 5, day: 9 },
+                { month: 9, day: 1 },
+                { month: 10, day: 1 },
+                { month: 12, day: 8 }
+            ]
+        };
+
+        function isHoliday(date) {
+            const month = date.getMonth() + 1;
+            const day = date.getDate();
+            return HOLIDAYS_CONFIG.holidays.some(h => h.month === month && h.day === day);
+        }
+
+        function isWorkingDay(date) {
+            const dayOfWeek = date.getDay();
+            if (dayOfWeek === 0 || dayOfWeek === 6) return false;
+            if (isHoliday(date)) return false;
+            return true;
+        }
+
+        function getNextWorkingDay(date) {
+            const nextDay = new Date(date);
+            nextDay.setDate(nextDay.getDate() + 1);
+            let attempts = 0;
+            while (!isWorkingDay(nextDay) && attempts < 10) {
+                nextDay.setDate(nextDay.getDate() + 1);
+                attempts++;
+            }
+            return nextDay;
+        }
+
+        // ============================================
+        // DATE CALCULATOR MODULE
+        // ============================================
+
+        function formatDate(date) {
+            if (!date || isNaN(date.getTime())) return '';
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            return `${day}.${month}.${year}`;
+        }
+
+        function parseDate(dateStr) {
+            if (!dateStr) return null;
+            let parts;
+            if (dateStr.includes('-')) {
+                parts = dateStr.split('-');
+                return new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+            } else if (dateStr.includes('.')) {
+                parts = dateStr.split('.');
+                return new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+            }
+            return null;
+        }
+
+        function toInputFormat(date) {
+            if (!date || isNaN(date.getTime())) return '';
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function formatDateFromInput(value) {
+            if (!value) return '';
+            const parts = value.split('-');
+            if (parts.length !== 3) return '';
+            return `${parts[2]}.${parts[1]}.${parts[0]}`;
+        }
+
+        function calculateEndDate(startDate, totalDays) {
+            if (!startDate || !totalDays || totalDays <= 0) return null;
+            const end = new Date(startDate);
+            end.setDate(end.getDate() + totalDays - 1);
+            return end;
+        }
+
+        function calculateReturnDateWithHolidays(startDate, totalDays) {
+            if (!startDate || !totalDays || totalDays <= 0) return null;
+            const endDate = calculateEndDate(startDate, totalDays);
+            if (!endDate) return null;
+            let returnDate = new Date(endDate);
+            returnDate.setDate(returnDate.getDate() + 1);
+            return getNextWorkingDay(returnDate);
+        }
+
+        function getDefaultDate() {
+            const now = new Date();
+            return formatDate(now);
+        }
+
+        // ============================================
+        // STORAGE MODULE
+        // ============================================
+
+        const STORAGE_KEY = 'holiday_calculator_data';
+        const ID_COUNTER_KEY = 'holiday_calculator_id_counter';
+
+        function loadEmployeesFromStorage() {
+            try {
+                const data = localStorage.getItem(STORAGE_KEY);
+                if (!data) return [];
+                return JSON.parse(data);
+            } catch (error) {
+                console.error('Ma\'lumotlarni yuklashda xatolik:', error);
+                return [];
+            }
+        }
+
+        function saveEmployeesToStorage(data) {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+                return true;
+            } catch (error) {
+                console.error('Ma\'lumotlarni saqlashda xatolik:', error);
+                return false;
+            }
+        }
+
+        function generateId() {
+            try {
+                const counter = parseInt(localStorage.getItem(ID_COUNTER_KEY) || '0');
+                const newId = counter + 1;
+                localStorage.setItem(ID_COUNTER_KEY, String(newId));
+                return newId;
+            } catch (error) {
+                return Date.now();
+            }
+        }
+
+        // ============================================
+        // MAIN APPLICATION
+        // ============================================
+
+        let employees = [];
+        let currentSort = { field: 'id', direction: 'asc' };
+        let searchTerm = '';
+
+        // ============================================
+        // INITIALIZATION
+        // ============================================
+
+        document.addEventListener('DOMContentLoaded', function() {
+            employees = loadEmployeesFromStorage();
+            renderTable();
+            
+            const searchInput = document.getElementById('searchInput');
+            if (searchInput) {
+                searchInput.addEventListener('input', debounce(handleSearch, 300));
+            }
+            
+            setTimeout(() => {
+                const overlay = document.getElementById('loadingOverlay');
+                if (overlay) overlay.classList.remove('active');
+            }, 300);
+        });
+
+        // ============================================
+        // EMPLOYEE CRUD OPERATIONS
+        // ============================================
+
+        function addEmployee() {
+            const newEmployee = {
+                id: generateId(),
+                fullName: '',
+                position: '',
+                startDate: getDefaultDate(),
+                basic: 0,
+                additional: 0,
+                hazardous: 0,
+                mk401: 0,
+                mk220: 0,
+                totalDays: 0,
+                endDate: '',
+                returnDate: '',
+                note: ''
+            };
+            
+            employees.push(newEmployee);
+            saveEmployeesToStorage(employees);
+            renderTable();
+            
+            setTimeout(() => {
+                const inputs = document.querySelectorAll('tbody tr:last-child input');
+                if (inputs.length > 0) {
+                    inputs[0].focus();
+                    inputs[0].select();
+                }
+            }, 100);
+            
+            showToast('Yangi xodim qo\'shildi', 'success');
+        }
+
+        function editEmployee(id) {
+            const row = document.querySelector(`tr[data-id="${id}"]`);
+            if (row) {
+                const inputs = row.querySelectorAll('input:not([readonly])');
+                inputs.forEach(input => {
+                    input.disabled = false;
+                    input.style.background = '#fff';
+                });
+                if (inputs.length > 0) {
+                    inputs[0].focus();
+                }
+            }
+        }
+
+        function deleteEmployee(id) {
+            Swal.fire({
+                title: 'Xodimni o\'chirish',
+                text: 'Ushbu xodim ma\'lumotlarini o\'chirmoqchimisiz?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Ha, o\'chirish',
+                cancelButtonText: 'Bekor qilish'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    employees = employees.filter(emp => emp.id !== id);
+                    saveEmployeesToStorage(employees);
+                    renderTable();
+                    showToast('Xodim o\'chirildi', 'success');
+                }
+            });
+        }
+
+        function copyEmployee(id) {
+            const original = employees.find(emp => emp.id === id);
+            if (!original) return;
+            
+            const copy = {
+                ...original,
+                id: generateId(),
+                fullName: original.fullName + ' (nusxa)'
+            };
+            
+            employees.push(copy);
+            saveEmployeesToStorage(employees);
+            renderTable();
+            showToast('Nusxa yaratildi', 'success');
+        }
+
+        // ============================================
+        // TABLE RENDERING
+        // ============================================
+
+        function renderTable() {
+            const tbody = document.getElementById('tableBody');
+            const emptyState = document.getElementById('emptyState');
+            
+            if (!tbody) return;
+            
+            let filtered = getFilteredEmployees();
+            filtered = sortEmployees(filtered);
+            
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                if (emptyState) emptyState.style.display = 'block';
+                return;
+            }
+            
+            if (emptyState) emptyState.style.display = 'none';
+            
+            tbody.innerHTML = filtered.map((emp, index) => {
+                const calculated = calculateEmployeeData(emp);
+                
+                return `
+                    <tr data-id="${emp.id}">
+                        <td>${index + 1}</td>
+                        <td>
+                            <input type="text" 
+                                   value="${escapeHtml(emp.fullName)}"
+                                   onchange="updateEmployeeField(${emp.id}, 'fullName', this.value)"
+                                   oninput="recalculateEmployee(${emp.id})"
+                                   placeholder="F.I.Sh" />
+                        </td>
+                        <td>
+                            <input type="text" 
+                                   value="${escapeHtml(emp.position)}"
+                                   onchange="updateEmployeeField(${emp.id}, 'position', this.value)"
+                                   oninput="recalculateEmployee(${emp.id})"
+                                   placeholder="Lavozimi" />
+                        </td>
+                        <td>
+                            <input type="date" 
+                                   value="${emp.startDate ? toInputFormat(parseDate(emp.startDate)) : ''}"
+                                   onchange="updateEmployeeField(${emp.id}, 'startDate', formatDateFromInput(this.value))"
+                                   oninput="recalculateEmployee(${emp.id})" />
+                        </td>
+                        <td>
+                            <input type="number" 
+                                   class="number-input ${(emp.basic || 0) > 0 ? 'has-value' : ''}"
+                                   value="${emp.basic || 0}" 
+                                   min="0"
+                                   onfocus="this.select()"
+                                   onchange="updateEmployeeField(${emp.id}, 'basic', parseInt(this.value) || 0)"
+                                   oninput="handleNumberInput(this, ${emp.id}, 'basic')"
+                                   onkeydown="handleNumberKeydown(event, this)" />
+                        </td>
+                        <td>
+                            <input type="number" 
+                                   class="number-input ${(emp.additional || 0) > 0 ? 'has-value' : ''}"
+                                   value="${emp.additional || 0}" 
+                                   min="0"
+                                   onfocus="this.select()"
+                                   onchange="updateEmployeeField(${emp.id}, 'additional', parseInt(this.value) || 0)"
+                                   oninput="handleNumberInput(this, ${emp.id}, 'additional')"
+                                   onkeydown="handleNumberKeydown(event, this)" />
+                        </td>
+                        <td>
+                            <input type="number" 
+                                   class="number-input ${(emp.hazardous || 0) > 0 ? 'has-value' : ''}"
+                                   value="${emp.hazardous || 0}" 
+                                   min="0"
+                                   onfocus="this.select()"
+                                   onchange="updateEmployeeField(${emp.id}, 'hazardous', parseInt(this.value) || 0)"
+                                   oninput="handleNumberInput(this, ${emp.id}, 'hazardous')"
+                                   onkeydown="handleNumberKeydown(event, this)" />
+                        </td>
+                        <td>
+                            <input type="number" 
+                                   class="number-input ${(emp.mk401 || 0) > 0 ? 'has-value' : ''}"
+                                   value="${emp.mk401 || 0}" 
+                                   min="0"
+                                   onfocus="this.select()"
+                                   onchange="updateEmployeeField(${emp.id}, 'mk401', parseInt(this.value) || 0)"
+                                   oninput="handleNumberInput(this, ${emp.id}, 'mk401')"
+                                   onkeydown="handleNumberKeydown(event, this)" />
+                        </td>
+                        <td>
+                            <input type="number" 
+                                   class="number-input ${(emp.mk220 || 0) > 0 ? 'has-value' : ''}"
+                                   value="${emp.mk220 || 0}" 
+                                   min="0"
+                                   onfocus="this.select()"
+                                   onchange="updateEmployeeField(${emp.id}, 'mk220', parseInt(this.value) || 0)"
+                                   oninput="handleNumberInput(this, ${emp.id}, 'mk220')"
+                                   onkeydown="handleNumberKeydown(event, this)" />
+                        </td>
+                        <td>
+                            <input type="text" 
+                                   value="${calculated.totalDays || 0}" 
+                                   readonly
+                                   style="background:#f8f9fa;font-weight:bold;" />
+                        </td>
+                        <td>
+                            <input type="text" 
+                                   value="${calculated.endDate || ''}" 
+                                   readonly
+                                   style="background:#f8f9fa;" />
+                        </td>
+                        <td>
+                            <input type="text" 
+                                   value="${calculated.returnDate || ''}" 
+                                   readonly
+                                   style="background:#f8f9fa;" />
+                        </td>
+                        <td>
+                            <input type="text" 
+                                   value="${escapeHtml(calculated.note || '')}" 
+                                   readonly
+                                   style="background:#f8f9fa;font-size:11px;min-width:120px;" />
+                        </td>
+                        <td>
+                            <button class="action-btn edit" onclick="editEmployee(${emp.id})" title="Tahrirlash">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="action-btn copy" onclick="copyEmployee(${emp.id})" title="Nusxa olish">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                            <button class="action-btn delete" onclick="deleteEmployee(${emp.id})" title="O'chirish">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function calculateEmployeeData(emp) {
+            const result = { ...emp };
+            
+            const total = (emp.basic || 0) + (emp.additional || 0) + 
+                          (emp.hazardous || 0) + (emp.mk401 || 0) + (emp.mk220 || 0);
+            result.totalDays = total;
+            result.note = generateNote(emp);
+            
+            const startDate = parseDate(emp.startDate);
+            if (startDate && total > 0) {
+                const end = calculateEndDate(startDate, total);
+                result.endDate = end ? formatDate(end) : '';
+                const returnDate = calculateReturnDateWithHolidays(startDate, total);
+                result.returnDate = returnDate ? formatDate(returnDate) : '';
+            } else {
+                result.endDate = '';
+                result.returnDate = '';
+            }
+            
+            return result;
+        }
+
+        function recalculateEmployee(id) {
+            const emp = employees.find(e => e.id === id);
+            if (!emp) return;
+            
+            const calculated = calculateEmployeeData(emp);
+            emp.totalDays = calculated.totalDays;
+            emp.note = calculated.note;
+            emp.endDate = calculated.endDate;
+            emp.returnDate = calculated.returnDate;
+            
+            saveEmployeesToStorage(employees);
+            updateRowDisplay(id, calculated);
+        }
+
+        function updateRowDisplay(id, data) {
+            const row = document.querySelector(`tr[data-id="${id}"]`);
+            if (!row) return;
+            
+            const cells = row.querySelectorAll('td');
+            if (cells.length >= 14) {
+                const totalInput = cells[9].querySelector('input');
+                if (totalInput) totalInput.value = data.totalDays || 0;
+                
+                const endInput = cells[10].querySelector('input');
+                if (endInput) endInput.value = data.endDate || '';
+                
+                const returnInput = cells[11].querySelector('input');
+                if (returnInput) returnInput.value = data.returnDate || '';
+                
+                const noteInput = cells[12].querySelector('input');
+                if (noteInput) noteInput.value = escapeHtml(data.note || '');
+            }
+        }
+
+        function updateEmployeeField(id, field, value) {
+            const emp = employees.find(e => e.id === id);
+            if (!emp) return;
+            
+            emp[field] = value;
+            saveEmployeesToStorage(employees);
+            
+            if (['basic', 'additional', 'hazardous', 'mk401', 'mk220', 'startDate'].includes(field)) {
+                recalculateEmployee(id);
+            }
+        }
+
+        // ============================================
+        // NUMBER INPUT HANDLERS (Qulaylik uchun)
+        // ============================================
+
+        function handleNumberInput(input, id, field) {
+            // Faqat raqamlarni qabul qilish
+            let value = input.value.replace(/[^0-9]/g, '');
+            if (value === '') value = '0';
+            input.value = value;
+            
+            // Rangni yangilash
+            if (parseInt(value) > 0) {
+                input.classList.add('has-value');
+            } else {
+                input.classList.remove('has-value');
+            }
+            
+            // Ma'lumotni yangilash
+            const numValue = parseInt(value) || 0;
+            const emp = employees.find(e => e.id === id);
+            if (emp) {
+                emp[field] = numValue;
+                saveEmployeesToStorage(employees);
+                recalculateEmployee(id);
+            }
+        }
+
+        function handleNumberKeydown(event, input) {
+            // Tab bosganda keyingi katakka o'tish
+            if (event.key === 'Tab') {
+                // Tabni default harakatini to'xtatmaymiz
+                return;
+            }
+            
+            // Enter bosganda keyingi katakka o'tish
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                const inputs = input.closest('tr').querySelectorAll('input:not([readonly])');
+                let currentIndex = Array.from(inputs).indexOf(input);
+                if (currentIndex < inputs.length - 1) {
+                    inputs[currentIndex + 1].focus();
+                    inputs[currentIndex + 1].select();
+                } else {
+                    // Oxirgi katakda bo'lsa, yangi qator qo'shamiz
+                    const nextRow = input.closest('tr').nextElementSibling;
+                    if (nextRow) {
+                        const nextInputs = nextRow.querySelectorAll('input:not([readonly])');
+                        if (nextInputs.length > 0) {
+                            nextInputs[0].focus();
+                            nextInputs[0].select();
+                        }
+                    } else {
+                        addEmployee();
+                    }
+                }
+                return;
+            }
+            
+            // Faqat raqamlar va boshqaruv tugmalariga ruxsat
+            const allowedKeys = [
+                'Backspace', 'Delete', 'Tab', 'Escape', 'Enter',
+                'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
+                'Home', 'End', 'PageUp', 'PageDown'
+            ];
+            
+            if (!allowedKeys.includes(event.key) && !/^[0-9]$/.test(event.key)) {
+                event.preventDefault();
+            }
+        }
+
+        // ============================================
+        // NOTE GENERATOR
+        // ============================================
+
+        function generateNote(emp) {
+            const parts = [];
+            const total = (emp.basic || 0) + (emp.additional || 0) + 
+                          (emp.hazardous || 0) + (emp.mk401 || 0) + (emp.mk220 || 0);
+            
+            if (total === 0) return '';
+            
+            if (emp.basic > 0) {
+                parts.push(`${emp.basic} kalendar kun asosiy ta'til`);
+            }
+            if (emp.additional > 0) {
+                parts.push(`${emp.additional} kalendar kun jamoa shartnomasi asosida qo'shimcha ta'til`);
+            }
+            if (emp.hazardous > 0) {
+                parts.push(`noqulay mehnat sharoitidagi ishlar uchun ${emp.hazardous} kalendar kun`);
+            }
+            if (emp.mk401 > 0) {
+                parts.push(`12 yoshga to'lmagan 2 nafar farzandi uchun ${emp.mk401} kalendar kun`);
+            }
+            if (emp.mk220 > 0) {
+                parts.push(`tizimda 15 yildan ortiq staj uchun ${emp.mk220} kalendar kun`);
+            }
+            
+            if (parts.length === 0) return '';
+            return `${total} kalendar kun (${parts.join(", ")}.)`;
+        }
+
+        // ============================================
+        // SEARCH & FILTER
+        // ============================================
+
+        function handleSearch() {
+            const input = document.getElementById('searchInput');
+            searchTerm = input ? input.value.toLowerCase().trim() : '';
+            renderTable();
+        }
+
+        function getFilteredEmployees() {
+            if (!searchTerm) return [...employees];
+            return employees.filter(emp => {
+                const fullName = (emp.fullName || '').toLowerCase();
+                const position = (emp.position || '').toLowerCase();
+                return fullName.includes(searchTerm) || position.includes(searchTerm);
+            });
+        }
+
+        // ============================================
+        // SORTING
+        // ============================================
+
+        function sortTable(field) {
+            if (currentSort.field === field) {
+                currentSort.direction = currentSort.direction === 'asc' ? 'desc' : 'asc';
+            } else {
+                currentSort.field = field;
+                currentSort.direction = 'asc';
+            }
+            renderTable();
+        }
+
+        function sortEmployees(data) {
+            const { field, direction } = currentSort;
+            const sorted = [...data];
+            
+            sorted.sort((a, b) => {
+                let valA = a[field] ?? '';
+                let valB = b[field] ?? '';
+                
+                if (field === 'totalDays' || field === 'id') {
+                    valA = Number(valA) || 0;
+                    valB = Number(valB) || 0;
+                    return direction === 'asc' ? valA - valB : valB - valA;
+                }
+                
+                if (field === 'startDate' || field === 'endDate' || field === 'returnDate') {
+                    const dateA = parseDate(valA);
+                    const dateB = parseDate(valB);
+                    if (dateA && dateB) {
+                        return direction === 'asc' ? dateA - dateB : dateB - dateA;
+                    }
+                    return 0;
+                }
+                
+                valA = String(valA).toLowerCase();
+                valB = String(valB).toLowerCase();
+                return direction === 'asc' 
+                    ? valA.localeCompare(valB) 
+                    : valB.localeCompare(valA);
+            });
+            
+            return sorted;
+        }
+
+        // ============================================
+        // EXPORT FUNCTIONS
+        // ============================================
+
+        function getTableHTML() {
+            const data = getFilteredEmployees();
+            if (!data || data.length === 0) {
+                return '<p>Ma\'lumotlar mavjud emas</p>';
+            }
+            
+            let html = `
+                <div class="print-header">
+                    <h2>Do'stlik tuman tibbiyot birlashmasi</h2>
+                    <p>Mehnat ta'tilini avtomatik hisoblash tizimi</p>
+                    <p style="font-size:11px;color:#999;margin-top:4px;">
+                        ${new Date().toLocaleDateString('uz-UZ')}
+                    </p>
+                </div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>F.I.Sh</th>
+                            <th>Lavozimi</th>
+                            <th>Boshlanish</th>
+                            <th>Asosiy</th>
+                            <th>Qo'shimcha</th>
+                            <th>Noqulay</th>
+                            <th>MK401</th>
+                            <th>MK220</th>
+                            <th>Jami</th>
+                            <th>Tugash</th>
+                            <th>Ishga chiqish</th>
+                            <th>Izoh</th>
+                        </tr>
+                    </thead>
+                    <tbody>`;
+            
+            data.forEach((emp, index) => {
+                const calculated = calculateEmployeeData(emp);
+                html += `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${escapeHtml(emp.fullName || '')}</td>
+                        <td>${escapeHtml(emp.position || '')}</td>
+                        <td>${emp.startDate || ''}</td>
+                        <td>${emp.basic || 0}</td>
+                        <td>${emp.additional || 0}</td>
+                        <td>${emp.hazardous || 0}</td>
+                        <td>${emp.mk401 || 0}</td>
+                        <td>${emp.mk220 || 0}</td>
+                        <td>${calculated.totalDays || 0}</td>
+                        <td>${calculated.endDate || ''}</td>
+                        <td>${calculated.returnDate || ''}</td>
+                        <td style="font-size:9px;max-width:200px;">${escapeHtml(calculated.note || '')}</td>
+                    </tr>`;
+            });
+            
+            html += `
+                    </tbody>
+                </table>
+                <div class="print-footer">
+                    <span class="page-number"></span>
+                </div>`;
+            
+            return html;
+        }
+
+        function exportPDF() {
+            showLoading();
+            try {
+                const data = getFilteredEmployees();
+                if (!data || data.length === 0) {
+                    showToast('Ma\'lumotlar mavjud emas', 'warning');
+                    hideLoading();
+                    return;
+                }
+                
+                const printWindow = window.open('', '_blank');
+                if (!printWindow) {
+                    showToast('Popup bloklangan. Iltimos, popuplarga ruxsat bering.', 'error');
+                    hideLoading();
+                    return;
+                }
+                
+                const html = getTableHTML();
+                printWindow.document.write(`
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>Mehnat ta'tillari - PDF</title>
+                        <style>
+                            body { font-family: Arial, sans-serif; padding: 20px; }
+                            table { width: 100%; border-collapse: collapse; font-size: 11px; }
+                            th, td { border: 1px solid #ddd; padding: 6px 4px; text-align: left; }
+                            th { background: #0a4b7a; color: #fff; }
+                            .print-header { text-align: center; margin-bottom: 16px; }
+                            .print-footer { text-align: center; margin-top: 16px; color: #999; font-size: 9px; }
+                        </style>
+                    </head>
+                    <body>
+                        ${html}
+                        <script>
+                            window.onload = function() {
+                                window.print();
+                            };
+                        <\/script>
+                    </body>
+                    </html>
+                `);
+                printWindow.document.close();
+                showToast('PDF yaratildi', 'success');
+            } catch (error) {
+                console.error('PDF export xatolik:', error);
+                showToast('PDF yaratishda xatolik yuz berdi', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function exportWord() {
+            showLoading();
+            try {
+                const data = getFilteredEmployees();
+                if (!data || data.length === 0) {
+                    showToast('Ma\'lumotlar mavjud emas', 'warning');
+                    hideLoading();
+                    return;
+                }
+                
+                const html = getTableHTML();
+                const fullHtml = `
+                    <!DOCTYPE html>
+                    <html>
+                    <head>
+                        <meta charset="UTF-8">
+                        <title>Mehnat ta'tillari</title>
+                        <style>
+                            body { font-family: Arial, sans-serif; padding: 20px; }
+                            table { width: 100%; border-collapse: collapse; }
+                            th, td { border: 1px solid #000; padding: 6px 4px; text-align: left; }
+                            th { background: #0a4b7a; color: #fff; }
+                        </style>
+                    </head>
+                    <body>
+                        ${html}
+                    </body>
+                    </html>
+                `;
+                
+                const blob = new Blob([fullHtml], { type: 'application/msword;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Mehnat_ta'tillari_${new Date().toISOString().slice(0,10)}.doc`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                showToast('Word fayli yaratildi', 'success');
+            } catch (error) {
+                console.error('Word export xatolik:', error);
+                showToast('Word yaratishda xatolik yuz berdi', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function exportExcel() {
+            showLoading();
+            try {
+                const data = getFilteredEmployees();
+                if (!data || data.length === 0) {
+                    showToast('Ma\'lumotlar mavjud emas', 'warning');
+                    hideLoading();
+                    return;
+                }
+                
+                let csv = '\uFEFF';
+                csv += '№;F.I.Sh;Lavozimi;Boshlanish sanasi;Asosiy;Qo\'shimcha;Noqulay;MK401;MK220;Jami;Tugash sanasi;Ishga chiqish sanasi;Izoh\n';
+                
+                data.forEach((emp, index) => {
+                    const calculated = calculateEmployeeData(emp);
+                    const row = [
+                        index + 1,
+                        `"${(emp.fullName || '').replace(/"/g, '""')}"`,
+                        `"${(emp.position || '').replace(/"/g, '""')}"`,
+                        emp.startDate || '',
+                        emp.basic || 0,
+                        emp.additional || 0,
+                        emp.hazardous || 0,
+                        emp.mk401 || 0,
+                        emp.mk220 || 0,
+                        calculated.totalDays || 0,
+                        calculated.endDate || '',
+                        calculated.returnDate || '',
+                        `"${(calculated.note || '').replace(/"/g, '""')}"`
+                    ];
+                    csv += row.join(';') + '\n';
+                });
+                
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Mehnat_ta'tillari_${new Date().toISOString().slice(0,10)}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                showToast('Excel fayli yaratildi', 'success');
+            } catch (error) {
+                console.error('Excel export xatolik:', error);
+                showToast('Excel yaratishda xatolik yuz berdi', 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function importExcel() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.csv,.xlsx,.xls';
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    try {
+                        const content = event.target.result;
+                        const lines = content.split('\n').filter(line => line.trim());
+                        
+                        if (lines.length < 2) {
+                            showToast('Faylda ma\'lumot topilmadi', 'warning');
+                            return;
+                        }
+                        
+                        const headers = lines[0].split(';').map(h => h.trim().replace(/^"|"$/g, ''));
+                        
+                        const colMap = {
+                            fullName: -1,
+                            position: -1,
+                            startDate: -1,
+                            basic: -1,
+                            additional: -1,
+                            hazardous: -1,
+                            mk401: -1,
+                            mk220: -1
+                        };
+                        
+                        headers.forEach((h, index) => {
+                            const lower = h.toLowerCase();
+                            if (lower.includes('f.i.sh') || lower.includes('fish') || lower.includes('ism')) {
+                                colMap.fullName = index;
+                            } else if (lower.includes('lavozim')) {
+                                colMap.position = index;
+                            } else if (lower.includes('boshlanish') || lower.includes('sana')) {
+                                colMap.startDate = index;
+                            } else if (lower === 'asosiy') {
+                                colMap.basic = index;
+                            } else if (lower === 'qo\'shimcha' || lower === 'qoshimcha') {
+                                colMap.additional = index;
+                            } else if (lower === 'noqulay') {
+                                colMap.hazardous = index;
+                            } else if (lower === 'mk401') {
+                                colMap.mk401 = index;
+                            } else if (lower === 'mk220') {
+                                colMap.mk220 = index;
+                            }
+                        });
+                        
+                        const newEmployees = [];
+                        let errors = [];
+                        
+                        for (let i = 1; i < lines.length; i++) {
+                            const values = lines[i].split(';').map(v => v.trim().replace(/^"|"$/g, ''));
+                            if (values.every(v => !v)) continue;
+                            
+                            const emp = {
+                                id: generateId(),
+                                fullName: colMap.fullName >= 0 ? values[colMap.fullName] || '' : '',
+                                position: colMap.position >= 0 ? values[colMap.position] || '' : '',
+                                startDate: colMap.startDate >= 0 ? values[colMap.startDate] || '' : '',
+                                basic: parseInt(colMap.basic >= 0 ? values[colMap.basic] : 0) || 0,
+                                additional: parseInt(colMap.additional >= 0 ? values[colMap.additional] : 0) || 0,
+                                hazardous: parseInt(colMap.hazardous >= 0 ? values[colMap.hazardous] : 0) || 0,
+                                mk401: parseInt(colMap.mk401 >= 0 ? values[colMap.mk401] : 0) || 0,
+                                mk220: parseInt(colMap.mk220 >= 0 ? values[colMap.mk220] : 0) || 0
+                            };
+                            
+                            if (!emp.fullName) {
+                                errors.push(`Qator ${i}: F.I.Sh bo'sh`);
+                                continue;
+                            }
+                            if (!emp.position) {
+                                errors.push(`Qator ${i}: Lavozim bo'sh`);
+                                continue;
+                            }
+                            
+                            newEmployees.push(emp);
+                        }
+                        
+                        if (newEmployees.length === 0) {
+                            showToast('Hech qanday xodim ma\'lumoti topilmadi', 'warning');
+                            return;
+                        }
+                        
+                        const existing = loadEmployeesFromStorage();
+                        const allEmployees = [...existing, ...newEmployees];
+                        saveEmployeesToStorage(allEmployees);
+                        employees = allEmployees;
+                        renderTable();
+                        
+                        if (errors.length > 0) {
+                            showToast(`${newEmployees.length} ta xodim qo'shildi. ${errors.length} ta xatolik`, 'warning');
+                        } else {
+                            showToast(`${newEmployees.length} ta xodim muvaffaqiyatli qo'shildi`, 'success');
+                        }
+                    } catch (error) {
+                        console.error('Import xatolik:', error);
+                        showToast('Faylni o\'qishda xatolik yuz berdi', 'error');
+                    }
+                };
+                reader.readAsText(file, 'UTF-8');
+            };
+            input.click();
+        }
+
+        // ============================================
+        // TOAST NOTIFICATIONS
+        // ============================================
+
+        function showToast(message, type = 'success') {
+            const iconTypes = {
+                success: 'success',
+                error: 'error',
+                warning: 'warning',
+                info: 'info'
+            };
+            
+            Swal.fire({
+                title: message,
+                icon: iconTypes[type] || 'info',
+                toast: true,
+                position: 'top-end',
+                showConfirmButton: false,
+                timer: 3000,
+                timerProgressBar: true
+            });
+        }
+
+        function showLoading() {
+            const overlay = document.getElementById('loadingOverlay');
+            if (overlay) overlay.classList.add('active');
+        }
+
+        function hideLoading() {
+            const overlay = document.getElementById('loadingOverlay');
+            if (overlay) overlay.classList.remove('active');
+        }
+
+        // ============================================
+        // UTILITY FUNCTIONS
+        // ============================================
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // ============================================
+        // GLOBAL EXPORTS
+        // ============================================
+
+        window.addEmployee = addEmployee;
+        window.editEmployee = editEmployee;
+        window.deleteEmployee = deleteEmployee;
+        window.copyEmployee = copyEmployee;
+        window.renderTable = renderTable;
+        window.recalculateEmployee = recalculateEmployee;
+        window.updateEmployeeField = updateEmployeeField;
+        window.handleSearch = handleSearch;
+        window.sortTable = sortTable;
+        window.exportPDF = exportPDF;
+        window.exportWord = exportWord;
+        window.exportExcel = exportExcel;
+        window.importExcel = importExcel;
+        window.showToast = showToast;
+        window.formatDateFromInput = formatDateFromInput;
+        window.toInputFormat = toInputFormat;
+        window.parseDate = parseDate;
+        window.formatDate = formatDate;
+        window.escapeHtml = escapeHtml;
+        window.generateNote = generateNote;
+        window.calculateEmployeeData = calculateEmployeeData;
+        window.handleNumberInput = handleNumberInput;
+        window.handleNumberKeydown = handleNumberKeydown;
+
+        console.log('🏥 Mehnat ta\'tilini avtomatik hisoblash tizimi');
+        console.log('📊 Production-ready');
+        console.log('✅ Barcha modullar yuklandi');
+    </script>
+</body>
+</html>
